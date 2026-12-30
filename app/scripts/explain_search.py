@@ -38,8 +38,9 @@ async def explain(tenant_id: uuid.UUID, query: str, top_k: int) -> None:
             ),
             {"qvec": vector_literal, "top_k": top_k},
         )
-        for row in dense_plan.scalars().all():
-            print(str(row))
+        dense_rows: list[object] = list(dense_plan.scalars())
+        for row in dense_rows:
+            print(row)
 
         print("\n=== FTS (GIN fallback) ===")
         fts_plan = await session.execute(
@@ -55,8 +56,9 @@ async def explain(tenant_id: uuid.UUID, query: str, top_k: int) -> None:
             ),
             {"query": query, "top_k": top_k},
         )
-        for row in fts_plan.scalars().all():
-            print(str(row))
+        fts_rows: list[object] = list(fts_plan.scalars())
+        for row in fts_rows:
+            print(row)
 
     await engine.dispose()
 
