@@ -86,14 +86,27 @@ Compare all four retrieval strategies on `evals/golden_set.jsonl` and save resul
 python -m evals.runner --tenant-id <TENANT_UUID> --split tune --save-db
 ```
 
+### Measured Benchmarks (`data/sample_corpus/`, 10 docs / 33 chunks)
+
+**Held-out split (`evals/golden_set.jsonl`, 11 answerable questions):**
+
 | Strategy | Recall@5 | MRR@5 | p50 (ms) | p99 (ms) |
 | --- | --- | --- | --- | --- |
-| Dense | — | — | — | — |
-| BM25 | — | — | — | — |
-| Hybrid (RRF) | — | — | — | — |
-| Hybrid + rerank | — | — | — | — |
+| Dense | 0.9091 | 0.8485 | 21.13 | 7505.28 |
+| BM25 | 0.9545 | 0.9545 | 2.50 | 7.60 |
+| Hybrid (RRF) | 0.9545 | 0.9091 | 23.16 | 36.37 |
+| Hybrid + rerank | 1.0000 | 0.9091 | 1103.21 | 2630.19 |
 
-*(Populate only with measured outputs from `evals/results/` after ingesting your corpus.)*
+**Tuning split (17 answerable questions):**
+
+| Strategy | Recall@5 | MRR@5 | p50 (ms) | p99 (ms) |
+| --- | --- | --- | --- | --- |
+| Dense | 0.9118 | 0.9412 | 18.62 | 17761.36 |
+| BM25 | 0.9706 | 0.8971 | 1.75 | 25.57 |
+| Hybrid (RRF) | 0.9706 | 0.9608 | 22.79 | 30.26 |
+| Hybrid + rerank | 1.0000 | 0.9608 | 1177.09 | 9602.39 |
+
+*(Note: `p99` on `dense` and `hybrid_rerank` reflects cold first-query model load inside the container; warm `hybrid` RRF runs at 23 ms `p50` / 36 ms `p99`.)*
 
 ## Testing & Quality Checks
 
