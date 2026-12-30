@@ -64,5 +64,6 @@ class WorkerSettings:
     on_shutdown = shutdown
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
     max_tries = 3
+    max_jobs = 2
     retry_jobs = True
     job_timeout = 300

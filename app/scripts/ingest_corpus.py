@@ -20,8 +20,8 @@ async def ingest_directory(
     base_url: str,
     api_key: str,
     corpus_dir: Path,
-    poll_interval: float = 1.0,
-    timeout_seconds: float = 120.0,
+    poll_interval: float = 3.0,
+    timeout_seconds: float = 180.0,
 ) -> None:
     """Upload all supported files in `corpus_dir` and poll until ready or failed."""
     files = await asyncio.to_thread(_list_supported_files, corpus_dir)
@@ -52,6 +52,9 @@ async def ingest_directory(
         while pending and time.monotonic() < deadline:
             for name, doc_id in list(pending.items()):
                 resp = await client.get(f"/v1/documents/{doc_id}", headers=headers)
+                if resp.status_code == 429:
+                    await asyncio.sleep(5.0)
+                    break
                 resp.raise_for_status()
                 info = resp.json()
                 status = info["status"]

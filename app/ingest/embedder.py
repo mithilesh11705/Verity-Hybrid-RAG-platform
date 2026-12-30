@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 import math
+import threading
 from typing import Protocol
 
 from redis.asyncio import Redis
@@ -68,12 +69,15 @@ class BGEEmbedder:
         self.dim = dim
         self._batch_size = batch_size
         self._model: object | None = None
+        self._lock = threading.Lock()
 
     def _load(self) -> object:
         if self._model is None:
-            from sentence_transformers import SentenceTransformer
+            with self._lock:
+                if self._model is None:
+                    from sentence_transformers import SentenceTransformer
 
-            self._model = SentenceTransformer(self.model_name)
+                    self._model = SentenceTransformer(self.model_name, device="cpu")
         return self._model
 
     def _encode_sync(self, texts: list[str]) -> list[list[float]]:

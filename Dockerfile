@@ -15,6 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY pyproject.toml README.md ./
 COPY app ./app
 # Install CPU-only PyTorch first to avoid ~4 GB of NVIDIA CUDA wheels
+ENV PYTHONPATH="/install/lib/python3.12/site-packages"
 RUN pip install --upgrade pip \
     && pip install --prefix=/install --index-url https://download.pytorch.org/whl/cpu torch \
     && pip install --prefix=/install .
