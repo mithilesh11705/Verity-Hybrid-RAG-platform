@@ -24,7 +24,7 @@ FROM python:3.12-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/install/bin:$PATH" \
-    PYTHONPATH="/app"
+    PYTHONPATH="/install/lib/python3.12/site-packages:/app"
 
 RUN groupadd --system --gid 1001 verity \
     && useradd --system --uid 1001 --gid verity --create-home verity
