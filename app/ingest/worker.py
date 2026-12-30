@@ -4,7 +4,7 @@ import uuid
 from typing import Any, ClassVar
 
 from arq.connections import RedisSettings
-from redis.asyncio import from_url
+from redis.asyncio import Redis
 
 from app.config import get_settings
 from app.db.base import create_engine, create_session_factory
@@ -43,7 +43,7 @@ async def startup(ctx: dict[str, Any]) -> None:
     settings = get_settings()
     configure_logging(settings.log_level)
     engine = create_engine(settings)
-    redis = from_url(settings.redis_url, decode_responses=True)
+    redis = Redis.from_url(settings.redis_url, decode_responses=True)
     ctx["settings"] = settings
     ctx["engine"] = engine
     ctx["session_factory"] = create_session_factory(engine)

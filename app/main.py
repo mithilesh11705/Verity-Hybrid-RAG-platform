@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from arq import create_pool
 from arq.connections import RedisSettings
 from fastapi import FastAPI, Request, Response
-from redis.asyncio import from_url
+from redis.asyncio import Redis
 
 from app import __version__
 from app.api.errors import register_exception_handlers
@@ -36,7 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.settings = cfg
         engine = create_engine(cfg)
-        redis = from_url(cfg.redis_url, decode_responses=True)
+        redis = Redis.from_url(cfg.redis_url, decode_responses=True)
         arq_pool = None
         try:
             arq_pool = await create_pool(RedisSettings.from_dsn(cfg.redis_url))
