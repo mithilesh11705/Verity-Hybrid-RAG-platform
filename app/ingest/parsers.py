@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-import re
 
 SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".txt", ".md"}
 SUPPORTED_CONTENT_TYPES = {
@@ -23,7 +24,7 @@ class ParsedElement:
     chunk_type: str = "text"  # "text" | "table"
 
 
-def _rows_to_markdown(rows: list[list[str | None]]) -> str:
+def _rows_to_markdown(rows: Sequence[Sequence[str | None]]) -> str:
     cleaned: list[list[str]] = []
     for row in rows:
         cells = [(cell or "").strip().replace("\n", " ") for cell in row]
@@ -38,7 +39,7 @@ def _rows_to_markdown(rows: list[list[str | None]]) -> str:
         "| " + " | ".join(sep) + " |",
     ]
     for row in cleaned[1:]:
-        padded = row + [""] * max(0, len(header) - len(row))
+        padded: list[str] = [*row, *([""] * max(0, len(header) - len(row)))]
         lines.append("| " + " | ".join(padded[: len(header)]) + " |")
     return "\n".join(lines)
 

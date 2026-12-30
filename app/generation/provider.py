@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-import json
 from typing import Protocol
 
 import httpx
@@ -31,7 +31,7 @@ class LLMProvider(Protocol):
 
     model_name: str
 
-    async def stream_chat(
+    def stream_chat(
         self,
         messages: list[dict[str, str]],
         max_tokens: int | None = None,
@@ -138,9 +138,7 @@ class OpenRouterProvider:
             "messages": messages,
             "stream": stream,
             "max_tokens": max_tokens or self._default_max_tokens,
-            "temperature": (
-                self._default_temperature if temperature is None else temperature
-            ),
+            "temperature": (self._default_temperature if temperature is None else temperature),
         }
 
     def _candidate_models(self) -> list[str]:
@@ -168,8 +166,9 @@ class OpenRouterProvider:
                 input_tokens = 0
                 output_tokens = 0
                 try:
-                    async with httpx.AsyncClient(timeout=self._timeout) as client:
-                        async with client.stream(
+                    async with (
+                        httpx.AsyncClient(timeout=self._timeout) as client,
+                        client.stream(
                             "POST",
                             url,
                             headers=self._headers(),
@@ -180,35 +179,30 @@ class OpenRouterProvider:
                                 max_tokens=max_tokens,
                                 temperature=temperature,
                             ),
-                        ) as response:
-                            response.raise_for_status()
-                            async for line in response.aiter_lines():
-                                if not line or not line.startswith("data:"):
-                                    continue
-                                data_str = line[5:].strip()
-                                if data_str == "[DONE]":
-                                    break
-                                chunk = json.loads(data_str)
-                                usage = chunk.get("usage")
-                                if isinstance(usage, dict):
-                                    input_tokens = int(usage.get("prompt_tokens", input_tokens))
-                                    output_tokens = int(
-                                        usage.get("completion_tokens", output_tokens)
-                                    )
-                                choices = chunk.get("choices") or []
-                                if choices:
-                                    delta_text = (
-                                        choices[0].get("delta", {}).get("content") or ""
-                                    )
-                                    if delta_text:
-                                        emitted_any = True
-                                        collected_parts.append(delta_text)
-                                        yield StreamEvent(delta=delta_text, model=model)
+                        ) as response,
+                    ):
+                        response.raise_for_status()
+                        async for line in response.aiter_lines():
+                            if not line or not line.startswith("data:"):
+                                continue
+                            data_str = line[5:].strip()
+                            if data_str == "[DONE]":
+                                break
+                            chunk = json.loads(data_str)
+                            usage = chunk.get("usage")
+                            if isinstance(usage, dict):
+                                input_tokens = int(usage.get("prompt_tokens", input_tokens))
+                                output_tokens = int(usage.get("completion_tokens", output_tokens))
+                            choices = chunk.get("choices") or []
+                            if choices:
+                                delta_text = choices[0].get("delta", {}).get("content") or ""
+                                if delta_text:
+                                    emitted_any = True
+                                    collected_parts.append(delta_text)
+                                    yield StreamEvent(delta=delta_text, model=model)
 
                     if input_tokens == 0:
-                        input_tokens = approximate_tokens(
-                            " ".join(m["content"] for m in messages)
-                        )
+                        input_tokens = approximate_tokens(" ".join(m["content"] for m in messages))
                     if output_tokens == 0:
                         output_tokens = approximate_tokens("".join(collected_parts))
 
@@ -275,9 +269,7 @@ class OpenRouterProvider:
                             usage.get("prompt_tokens")
                             or approximate_tokens(" ".join(m["content"] for m in messages))
                         )
-                        out_tok = int(
-                            usage.get("completion_tokens") or approximate_tokens(content)
-                        )
+                        out_tok = int(usage.get("completion_tokens") or approximate_tokens(content))
                         return StreamEvent(
                             delta=content,
                             done=True,

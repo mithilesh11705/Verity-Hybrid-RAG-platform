@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from dataclasses import dataclass
-from datetime import datetime, timezone
 import json
-from pathlib import Path
 import subprocess
 import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
@@ -150,25 +150,25 @@ async def run_eval(
 
     await engine.dispose()
 
-    output_dir.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     out_file = output_dir / f"eval_{split}_{git_sha[:8]}_{stamp}.json"
-    out_file.write_text(
-        json.dumps(
-            {
-                "git_sha": git_sha,
-                "split": split,
-                "top_k": top_k,
-                "timestamp": stamp,
-                "results": summary,
-            },
-            indent=2,
-        ),
-        encoding="utf-8",
+    payload_str = json.dumps(
+        {
+            "git_sha": git_sha,
+            "split": split,
+            "top_k": top_k,
+            "timestamp": stamp,
+            "results": summary,
+        },
+        indent=2,
     )
+    await asyncio.to_thread(output_dir.mkdir, parents=True, exist_ok=True)
+    await asyncio.to_thread(out_file.write_text, payload_str, "utf-8")
 
     print(f"\nEvaluation complete (split={split}, git_sha={git_sha[:8]})")
-    print(f"{'Strategy':<16} {'Recall@'+str(top_k):<12} {'MRR@'+str(top_k):<10} {'p50 (ms)':<10} {'p99 (ms)':<10}")
+    print(
+        f"{'Strategy':<16} {'Recall@' + str(top_k):<12} {'MRR@' + str(top_k):<10} {'p50 (ms)':<10} {'p99 (ms)':<10}"
+    )
     print("-" * 60)
     for strat, m in summary.items():
         print(

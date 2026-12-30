@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from pathlib import Path
 import uuid
+from pathlib import Path
 
 from app.ingest.chunkers import chunk_elements
 from app.ingest.parsers import parse_text_or_markdown

@@ -60,9 +60,7 @@ def refusal_accuracy(predictions: Sequence[bool], expected_unanswerable: Sequenc
     if total == 0:
         return 1.0
     correct = sum(
-        1
-        for pred, unans in zip(predictions, expected_unanswerable, strict=True)
-        if unans and pred
+        1 for pred, unans in zip(predictions, expected_unanswerable, strict=True) if unans and pred
     )
     return correct / total
 
@@ -78,5 +76,5 @@ def percentile(values: Sequence[float], pct: float) -> float:
     if not values:
         return 0.0
     ordered = sorted(values)
-    idx = max(0, min(len(ordered) - 1, int(round((pct / 100.0) * (len(ordered) - 1)))))
+    idx = max(0, min(len(ordered) - 1, round((pct / 100.0) * (len(ordered) - 1))))
     return ordered[idx]

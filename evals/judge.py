@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
 import re
+from dataclasses import dataclass
+from typing import Any
 
 from app.generation.provider import LLMProvider
 from app.retrieval.types import RetrievedChunk
@@ -23,7 +24,7 @@ class FaithfulnessResult:
     rationale: str
 
 
-def _extract_json(text: str) -> dict[str, object]:
+def _extract_json(text: str) -> dict[str, Any]:
     cleaned = text.strip()
     match = re.search(r"\{.*\}", cleaned, re.DOTALL)
     if not match:

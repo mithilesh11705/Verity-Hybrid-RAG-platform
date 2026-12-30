@@ -18,16 +18,15 @@ async def seed_tenant(name: str, rate_limit_rpm: int) -> None:
     factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
     raw_key, key_hash = generate_api_key()
-    async with factory() as session:
-        async with session.begin():
-            tenant = Tenant(
-                name=name,
-                api_key_hash=key_hash,
-                rate_limit_rpm=rate_limit_rpm,
-            )
-            session.add(tenant)
-            await session.flush()
-            tenant_id = tenant.id
+    async with factory() as session, session.begin():
+        tenant = Tenant(
+            name=name,
+            api_key_hash=key_hash,
+            rate_limit_rpm=rate_limit_rpm,
+        )
+        session.add(tenant)
+        await session.flush()
+        tenant_id = tenant.id
 
     await engine.dispose()
     print(f"Tenant created: id={tenant_id} name={name} rate_limit_rpm={rate_limit_rpm}")

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from pathlib import Path
+import asyncio
 import uuid
+from pathlib import Path
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -45,7 +46,8 @@ async def ingest_document(
         return 0
 
     path = Path(doc.storage_path)
-    if not path.exists():
+    exists = await asyncio.to_thread(path.exists)
+    if not exists:
         doc.status = "failed"
         doc.error = f"Source file not found: {path.name}"
         INGEST_JOBS_TOTAL.labels(status="failed").inc()
@@ -56,7 +58,7 @@ async def ingest_document(
     await session.flush()
 
     try:
-        elements, page_count = parse_document(path)
+        elements, page_count = await asyncio.to_thread(parse_document, path)
         drafts = chunk_elements(
             elements,
             chunk_size_tokens=settings.chunk_size_tokens,

@@ -31,9 +31,7 @@ class NotFoundError(AppError):
 
 class UnauthorizedError(AppError):
     def __init__(self, message: str = "Invalid or missing API key.") -> None:
-        super().__init__(
-            message, status_code=status.HTTP_401_UNAUTHORIZED, code="unauthorized"
-        )
+        super().__init__(message, status_code=status.HTTP_401_UNAUTHORIZED, code="unauthorized")
 
 
 class UnsupportedMediaError(AppError):
@@ -63,9 +61,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(RateLimitExceededError)
-    async def handle_rate_limit(
-        _request: Request, exc: RateLimitExceededError
-    ) -> JSONResponse:
+    async def handle_rate_limit(_request: Request, exc: RateLimitExceededError) -> JSONResponse:
         return JSONResponse(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             headers={"Retry-After": str(exc.retry_after_seconds)},

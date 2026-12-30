@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import replace
 import uuid
+from dataclasses import replace
 
 from app.retrieval.types import RetrievedChunk
 

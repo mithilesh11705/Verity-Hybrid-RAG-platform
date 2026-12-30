@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import replace
 import math
 import re
+from dataclasses import replace
 from typing import Protocol
 
 from app.config import Settings

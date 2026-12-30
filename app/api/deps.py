@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-import uuid
 
 from fastapi import Depends, Header, Request
 from redis.asyncio import Redis
@@ -60,9 +60,7 @@ async def authenticate_tenant(
 
     tenant_id_var.set(str(tenant.id))
 
-    limiter: SlidingWindowRateLimiter | None = getattr(
-        request.app.state, "rate_limiter", None
-    )
+    limiter: SlidingWindowRateLimiter | None = getattr(request.app.state, "rate_limiter", None)
     if limiter is not None:
         await limiter.check(tenant.id, tenant.rate_limit_rpm)
 

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from typing import Any
 import uuid
+from typing import Any, ClassVar
 
 from arq.connections import RedisSettings
 from redis.asyncio import from_url
@@ -28,16 +28,15 @@ async def process_document_job(
     embedder = ctx["embedder"]
     settings = ctx["settings"]
 
-    async with session_factory() as session:
-        async with session.begin():
-            await set_tenant_context(session, tenant_id)
-            return await ingest_document(
-                session=session,
-                embedder=embedder,
-                settings=settings,
-                document_id=document_id,
-                tenant_id=tenant_id,
-            )
+    async with session_factory() as session, session.begin():
+        await set_tenant_context(session, tenant_id)
+        return await ingest_document(
+            session=session,
+            embedder=embedder,
+            settings=settings,
+            document_id=document_id,
+            tenant_id=tenant_id,
+        )
 
 
 async def startup(ctx: dict[str, Any]) -> None:
@@ -60,7 +59,7 @@ async def shutdown(ctx: dict[str, Any]) -> None:
 
 
 class WorkerSettings:
-    functions = [process_document_job]
+    functions: ClassVar[list[Any]] = [process_document_job]
     on_startup = startup
     on_shutdown = shutdown
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)

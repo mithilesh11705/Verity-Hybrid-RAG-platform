@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
 import json
 import time
 import uuid
+from collections.abc import AsyncIterator
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -69,8 +69,7 @@ class GenerationService:
         # Evidence sufficiency gate for reranked or empty results
         top_score = chunks[0].score if chunks else 0.0
         insufficient = not chunks or (
-            payload.strategy == "hybrid_rerank"
-            and top_score < self._settings.min_evidence_score
+            payload.strategy == "hybrid_rerank" and top_score < self._settings.min_evidence_score
         )
         if insufficient:
             yield _sse("token", {"text": REFUSAL_MESSAGE})

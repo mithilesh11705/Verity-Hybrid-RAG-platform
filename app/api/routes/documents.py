@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
-from pathlib import Path
 import uuid
+from pathlib import Path
+from typing import cast
 
 from arq import ArqRedis
 from fastapi import APIRouter, Depends, File, Request, UploadFile, status
@@ -11,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import AuthenticatedTenant, authenticate_tenant, get_tenant_db_session
 from app.api.errors import NotFoundError, PayloadTooLargeError, UnsupportedMediaError
-from app.api.schemas import DocumentResponse, DocumentUploadResponse
+from app.api.schemas import DocumentResponse, DocumentStatus, DocumentUploadResponse
 from app.config import Settings
 from app.db.models import Document
 from app.ingest.parsers import SUPPORTED_EXTENSIONS
@@ -62,7 +64,7 @@ async def upload_document(
             document_id=existing.id,
             job_id=None,
             filename=existing.filename,
-            status=existing.status,  # type: ignore[arg-type]
+            status=cast(DocumentStatus, existing.status),
             duplicate=True,
         )
 
@@ -134,6 +136,10 @@ async def delete_document(
     await session.flush()
 
     if storage_path:
-        path = Path(storage_path)
-        if path.exists():
-            path.unlink(missing_ok=True)
+        await asyncio.to_thread(_delete_stored_file, storage_path)
+
+
+def _delete_stored_file(storage_path: str) -> None:
+    path = Path(storage_path)
+    if path.exists():
+        path.unlink(missing_ok=True)
