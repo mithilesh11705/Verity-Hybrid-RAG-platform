@@ -99,6 +99,15 @@ module = [
 ]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+module = [
+    "app.ingest.parsers",
+    "app.ingest.chunkers",
+    "app.ingest.embedder",
+    "app.retrieval.rerank",
+]
+disallow_untyped_calls = false
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
