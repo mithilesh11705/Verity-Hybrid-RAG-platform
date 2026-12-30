@@ -67,7 +67,7 @@ class BGEEmbedder:
         self.model_name = model_name
         self.dim = dim
         self._batch_size = batch_size
-        self._model = None
+        self._model: object | None = None
 
     def _load(self) -> object:
         if self._model is None:
