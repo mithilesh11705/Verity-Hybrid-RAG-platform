@@ -51,20 +51,20 @@ class Settings(BaseSettings):
     hnsw_ef_search: int = Field(default=64, ge=10, le=500)
     min_evidence_score: float = Field(default=0.15, ge=0.0, le=1.0)
 
-    # OpenRouter LLM generation
+    # OpenRouter LLM generation (free-tier defaults)
     llm_provider: Literal["openrouter", "stub"] = "openrouter"
     openrouter_api_key: str = ""
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
-    openrouter_model: str = "openai/gpt-4o-mini"
-    openrouter_fallback_model: str = "google/gemini-2.0-flash-001"
+    openrouter_model: str = "google/gemma-4-31b-it:free"
+    openrouter_fallback_model: str = "openrouter/free"
     openrouter_timeout_seconds: float = Field(default=45.0, gt=0.0)
     openrouter_max_retries: int = Field(default=2, ge=0, le=5)
-    openrouter_site_url: str = "https://github.com/verity-rag"
+    openrouter_site_url: str = "https://github.com/mithilesh11705/Verity-Hybrid-RAG-platform"
     openrouter_app_name: str = "Verity Hybrid RAG"
     llm_max_output_tokens: int = Field(default=768, ge=64, le=4096)
     llm_temperature: float = Field(default=0.1, ge=0.0, le=1.5)
-    llm_input_cost_per_1m: float = Field(default=0.15, ge=0.0)
-    llm_output_cost_per_1m: float = Field(default=0.60, ge=0.0)
+    llm_input_cost_per_1m: float = Field(default=0.0, ge=0.0)
+    llm_output_cost_per_1m: float = Field(default=0.0, ge=0.0)
 
     @property
     def max_upload_bytes(self) -> int:
