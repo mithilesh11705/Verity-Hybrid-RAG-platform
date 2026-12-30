@@ -93,6 +93,9 @@ module = [
     "tiktoken.*",
     "testcontainers.*",
     "fakeredis.*",
+    "redis.*",
+    "prometheus_client.*",
+    "structlog.*",
 ]
 ignore_missing_imports = true
 
