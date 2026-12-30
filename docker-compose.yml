@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: paradedb/paradedb:0.15.22-pg16
+    image: paradedb/paradedb:0.28.5-pg16
     container_name: verity-postgres
     environment:
       POSTGRES_DB: verity
