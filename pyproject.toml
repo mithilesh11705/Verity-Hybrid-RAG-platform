@@ -1,0 +1,106 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "verity-rag"
+version = "0.1.0"
+description = "Multi-tenant Hybrid RAG platform with PostgreSQL (pgvector + pg_search BM25 + RLS), Redis/arq, RRF, cross-encoder reranking, citation-enforced SSE streaming, and reproducible evals."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0,<1.0.0",
+    "uvicorn[standard]>=0.32.0,<1.0.0",
+    "pydantic>=2.9.0,<3.0.0",
+    "pydantic-settings>=2.6.0,<3.0.0",
+    "sqlalchemy[asyncio]>=2.0.36,<3.0.0",
+    "asyncpg>=0.30.0,<1.0.0",
+    "alembic>=1.14.0,<2.0.0",
+    "pgvector>=0.3.6,<1.0.0",
+    "redis>=5.2.0,<6.0.0",
+    "arq>=0.26.1,<1.0.0",
+    "httpx>=0.28.0,<1.0.0",
+    "python-multipart>=0.0.17,<1.0.0",
+    "structlog>=24.4.0,<26.0.0",
+    "prometheus-client>=0.21.0,<1.0.0",
+    "pymupdf>=1.25.0,<2.0.0",
+    "pdfplumber>=0.11.4,<1.0.0",
+    "python-docx>=1.1.2,<2.0.0",
+    "tiktoken>=0.8.0,<1.0.0",
+    "langchain-text-splitters>=0.3.2,<1.0.0",
+    "sentence-transformers>=3.3.0,<4.0.0",
+    "numpy>=1.26.0,<3.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0,<9.0.0",
+    "pytest-asyncio>=0.24.0,<1.0.0",
+    "pytest-cov>=6.0.0,<7.0.0",
+    "testcontainers[postgres]>=4.8.0,<5.0.0",
+    "fakeredis>=2.26.0,<3.0.0",
+    "ruff>=0.8.0,<1.0.0",
+    "mypy>=1.13.0,<2.0.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["app", "evals", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade
+    "SIM", # flake8-simplify
+    "ASYNC", # flake8-async
+    "RUF", # ruff-specific rules
+]
+ignore = [
+    "E501", # handled by formatter
+    "B008", # FastAPI Depends() in function defaults
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "evals"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+disallow_untyped_defs = true
+plugins = ["pydantic.mypy"]
+exclude = ["alembic/versions/"]
+
+[[tool.mypy.overrides]]
+module = [
+    "fitz.*",
+    "pdfplumber.*",
+    "docx.*",
+    "sentence_transformers.*",
+    "pgvector.*",
+    "arq.*",
+    "langchain_text_splitters.*",
+    "tiktoken.*",
+    "testcontainers.*",
+    "fakeredis.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+markers = [
+    "integration: tests requiring a real PostgreSQL instance (Docker/testcontainers)",
+    "security: cross-tenant isolation and auth tests",
+]

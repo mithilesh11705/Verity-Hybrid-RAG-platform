@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Lint (ruff)
+        run: ruff check app evals tests
+
+      - name: Format check (ruff)
+        run: ruff format --check app evals tests
+
+      - name: Type check (mypy)
+        run: mypy app evals
+
+      - name: Unit tests
+        env:
+          LLM_PROVIDER: stub
+          EMBEDDING_PROVIDER: hash
+          RERANKER_PROVIDER: lexical
+        run: pytest -m "not integration" --cov=app --cov-report=term-missing
+
+      - name: Tenant isolation & Postgres integration tests
+        env:
+          LLM_PROVIDER: stub
+          EMBEDDING_PROVIDER: hash
+          RERANKER_PROVIDER: lexical
+        run: pytest -m "integration or security"
