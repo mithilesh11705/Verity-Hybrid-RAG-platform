@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import uuid
 
 from sqlalchemy import text
@@ -22,6 +23,15 @@ async def _has_bm25_index(session: AsyncSession) -> bool:
     return bool(result.scalar())
 
 
+_SAFE_TERM_RE = re.compile(r"[A-Za-z0-9_]+")
+
+
+def _sanitize_paradedb_query(query: str) -> str:
+    """Convert arbitrary natural-language input into safe Tantivy query terms."""
+    terms = [t.lower() for t in _SAFE_TERM_RE.findall(query)]
+    return " ".join(terms)
+
+
 async def bm25_search(
     session: AsyncSession,
     query: str,
@@ -31,7 +41,10 @@ async def bm25_search(
     """Search using ParadeDB pg_search BM25, falling back to Postgres FTS if unavailable."""
     use_bm25 = await _has_bm25_index(session)
     doc_filter = ""
-    params: dict[str, object] = {"query": query, "top_k": top_k}
+    safe_query = _sanitize_paradedb_query(query) if use_bm25 else query
+    if not safe_query:
+        return []
+    params: dict[str, object] = {"query": safe_query, "top_k": top_k}
     if document_ids:
         doc_filter = "AND c.document_id = ANY(:doc_ids)"
         params["doc_ids"] = document_ids

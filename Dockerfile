@@ -39,7 +39,7 @@ COPY app ./app
 COPY evals ./evals
 COPY data ./data
 
-RUN mkdir -p /app/var/uploads && chown -R verity:verity /app/var
+RUN mkdir -p /app/var/uploads /app/evals/results && chown -R verity:verity /app/var /app/evals
 
 USER verity
 
