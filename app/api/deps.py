@@ -72,10 +72,11 @@ async def authenticate_tenant(
 
 
 async def get_tenant_db_session(
+    request: Request,
     tenant: AuthenticatedTenant = Depends(authenticate_tenant),
-    session: AsyncSession = Depends(get_db_session),
 ) -> AsyncIterator[AsyncSession]:
     """Yield a DB session strictly bound to the authenticated tenant via RLS."""
-    async with session.begin():
+    session_factory = request.app.state.session_factory
+    async with session_factory() as session, session.begin():
         await set_tenant_context(session, tenant.id)
         yield session

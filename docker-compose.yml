@@ -55,6 +55,7 @@ services:
         required: false
     environment:
       APP_ENV: ${APP_ENV:-production}
+      DATABASE_ADMIN_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/verity
       DATABASE_URL: postgresql+asyncpg://verity_app:${APP_DB_PASSWORD:-verity_app_dev}@postgres:5432/verity
       REDIS_URL: redis://redis:6379/0
       STORAGE_DIR: /app/var/uploads
@@ -81,6 +82,7 @@ services:
         required: false
     environment:
       APP_ENV: ${APP_ENV:-production}
+      DATABASE_ADMIN_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/verity
       DATABASE_URL: postgresql+asyncpg://verity_app:${APP_DB_PASSWORD:-verity_app_dev}@postgres:5432/verity
       REDIS_URL: redis://redis:6379/0
       STORAGE_DIR: /app/var/uploads
