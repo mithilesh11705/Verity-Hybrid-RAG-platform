@@ -44,3 +44,15 @@ RATE_LIMIT_REJECTIONS_TOTAL = Counter(
     "verity_rate_limit_rejections_total",
     "Total requests rejected by per-tenant rate limiter",
 )
+
+RETRIEVAL_CACHE_HITS_TOTAL = Counter(
+    "verity_retrieval_cache_hits_total",
+    "Total retrieval cache hits in Redis",
+    ["strategy"],
+)
+
+RETRIEVAL_CACHE_MISSES_TOTAL = Counter(
+    "verity_retrieval_cache_misses_total",
+    "Total retrieval cache misses in Redis",
+    ["strategy"],
+)

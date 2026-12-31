@@ -48,6 +48,7 @@ class GenerationService:
             top_k=payload.top_k,
             strategy=payload.strategy,
             document_ids=payload.document_ids,
+            tenant_id=tenant_id,
         )
         timings = dict(outcome.stage_latencies_ms)
         chunks = outcome.chunks

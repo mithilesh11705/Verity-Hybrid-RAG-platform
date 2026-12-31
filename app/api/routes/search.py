@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_tenant_db_session
+from app.api.deps import AuthenticatedTenant, authenticate_tenant, get_tenant_db_session
 from app.api.schemas import SearchRequest, SearchResponse, SearchResultItem
 from app.retrieval.service import RetrievalService
 
@@ -14,6 +14,7 @@ router = APIRouter(prefix="/v1/search", tags=["search"])
 async def search_documents(
     payload: SearchRequest,
     request: Request,
+    tenant: AuthenticatedTenant = Depends(authenticate_tenant),
     session: AsyncSession = Depends(get_tenant_db_session),
 ) -> SearchResponse:
     """Execute dense, BM25, RRF hybrid, or hybrid+rerank search under tenant RLS."""
@@ -24,6 +25,7 @@ async def search_documents(
         top_k=payload.top_k,
         strategy=payload.strategy,
         document_ids=payload.document_ids,
+        tenant_id=tenant.id,
     )
     items = [
         SearchResultItem(

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import time
 import uuid
-from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,16 +10,21 @@ from app.config import Settings
 from app.ingest.embedder import Embedder
 from app.metrics import RETRIEVAL_STAGE_DURATION_MS
 from app.retrieval.bm25 import bm25_search
+from app.retrieval.cache import RetrievalCache
 from app.retrieval.dense import dense_search
 from app.retrieval.fusion import reciprocal_rank_fusion
 from app.retrieval.rerank import Reranker
 from app.retrieval.types import RetrievedChunk
 
 
-@dataclass(frozen=True)
 class RetrievalOutcome:
-    chunks: list[RetrievedChunk]
-    stage_latencies_ms: dict[str, float]
+    def __init__(
+        self,
+        chunks: list[RetrievedChunk],
+        stage_latencies_ms: dict[str, float],
+    ) -> None:
+        self.chunks = chunks
+        self.stage_latencies_ms = stage_latencies_ms
 
 
 def _elapsed_ms(start: float) -> float:
@@ -28,17 +32,19 @@ def _elapsed_ms(start: float) -> float:
 
 
 class RetrievalService:
-    """Coordinates dense, BM25, RRF hybrid fusion, and cross-encoder reranking."""
+    """Coordinates dense, BM25, RRF hybrid fusion, cross-encoder reranking, and caching."""
 
     def __init__(
         self,
         embedder: Embedder,
         reranker: Reranker,
         settings: Settings,
+        cache: RetrievalCache | None = None,
     ) -> None:
         self._embedder = embedder
         self._reranker = reranker
         self._settings = settings
+        self._cache = cache
 
     async def search(
         self,
@@ -47,11 +53,62 @@ class RetrievalService:
         top_k: int = 5,
         strategy: RetrievalStrategy = "hybrid_rerank",
         document_ids: list[uuid.UUID] | None = None,
+        tenant_id: uuid.UUID | None = None,
     ) -> RetrievalOutcome:
-        timings: dict[str, float] = {}
         total_start = time.perf_counter()
-
         candidate_k = max(top_k, self._settings.rerank_candidate_k)
+
+        if self._cache is not None and tenant_id is not None:
+            cached = await self._cache.get(
+                tenant_id=tenant_id,
+                query=query,
+                strategy=strategy,
+                top_k=top_k,
+                candidate_k=candidate_k,
+                document_ids=document_ids,
+            )
+            if cached is not None:
+                return RetrievalOutcome(
+                    chunks=cached,
+                    stage_latencies_ms={
+                        "cache_hit": 1.0,
+                        "total_ms": _elapsed_ms(total_start),
+                    },
+                )
+
+        chunks, timings = await self._search_uncached(
+            session=session,
+            query=query,
+            top_k=top_k,
+            candidate_k=candidate_k,
+            strategy=strategy,
+            document_ids=document_ids,
+        )
+        timings["total_ms"] = _elapsed_ms(total_start)
+
+        if self._cache is not None and tenant_id is not None:
+            await self._cache.set(
+                tenant_id=tenant_id,
+                query=query,
+                strategy=strategy,
+                top_k=top_k,
+                candidate_k=candidate_k,
+                document_ids=document_ids,
+                chunks=chunks,
+            )
+
+        return RetrievalOutcome(chunks=chunks, stage_latencies_ms=timings)
+
+    async def _search_uncached(
+        self,
+        session: AsyncSession,
+        query: str,
+        top_k: int,
+        candidate_k: int,
+        strategy: RetrievalStrategy,
+        document_ids: list[uuid.UUID] | None,
+    ) -> tuple[list[RetrievedChunk], dict[str, float]]:
+        timings: dict[str, float] = {}
 
         if strategy == "dense":
             t0 = time.perf_counter()
@@ -69,8 +126,7 @@ class RetrievalService:
             )
             timings["dense_ms"] = _elapsed_ms(t0)
             RETRIEVAL_STAGE_DURATION_MS.labels(stage="dense").observe(timings["dense_ms"])
-            timings["total_ms"] = _elapsed_ms(total_start)
-            return RetrievalOutcome(chunks=chunks, stage_latencies_ms=timings)
+            return chunks, timings
 
         if strategy == "bm25":
             t0 = time.perf_counter()
@@ -82,10 +138,8 @@ class RetrievalService:
             )
             timings["bm25_ms"] = _elapsed_ms(t0)
             RETRIEVAL_STAGE_DURATION_MS.labels(stage="bm25").observe(timings["bm25_ms"])
-            timings["total_ms"] = _elapsed_ms(total_start)
-            return RetrievalOutcome(chunks=chunks, stage_latencies_ms=timings)
+            return chunks, timings
 
-        # hybrid or hybrid_rerank
         t0 = time.perf_counter()
         qvec = await self._embedder.embed_query(query)
         timings["embed_ms"] = _elapsed_ms(t0)
@@ -122,13 +176,10 @@ class RetrievalService:
         RETRIEVAL_STAGE_DURATION_MS.labels(stage="fusion").observe(timings["fusion_ms"])
 
         if strategy == "hybrid":
-            timings["total_ms"] = _elapsed_ms(total_start)
-            return RetrievalOutcome(chunks=fused, stage_latencies_ms=timings)
+            return fused, timings
 
         t0 = time.perf_counter()
         reranked = await self._reranker.rerank(query=query, candidates=fused, top_k=top_k)
         timings["rerank_ms"] = _elapsed_ms(t0)
         RETRIEVAL_STAGE_DURATION_MS.labels(stage="rerank").observe(timings["rerank_ms"])
-
-        timings["total_ms"] = _elapsed_ms(total_start)
-        return RetrievalOutcome(chunks=reranked, stage_latencies_ms=timings)
+        return reranked, timings

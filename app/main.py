@@ -20,6 +20,7 @@ from app.generation.service import GenerationService
 from app.ingest.embedder import build_embedder
 from app.logging import configure_logging, get_logger, request_id_var, tenant_id_var
 from app.metrics import HTTP_REQUEST_DURATION_SECONDS, HTTP_REQUESTS_TOTAL
+from app.retrieval.cache import RetrievalCache
 from app.retrieval.rerank import build_reranker
 from app.retrieval.service import RetrievalService
 from app.security.rate_limit import SlidingWindowRateLimiter
@@ -52,11 +53,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         embedder = build_embedder(cfg, redis=redis)
         reranker = build_reranker(cfg)
         llm = build_llm_provider(cfg)
+        retrieval_cache = (
+            RetrievalCache(redis=redis, ttl_seconds=cfg.retrieval_cache_ttl_seconds)
+            if cfg.retrieval_cache_ttl_seconds > 0
+            else None
+        )
+        app.state.retrieval_cache = retrieval_cache
 
         retrieval_service = RetrievalService(
             embedder=embedder,
             reranker=reranker,
             settings=cfg,
+            cache=retrieval_cache,
         )
         app.state.retrieval_service = retrieval_service
         app.state.generation_service = GenerationService(

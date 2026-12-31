@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     rate_limit_default_rpm: int = Field(default=60, ge=1)
     embedding_cache_ttl_seconds: int = 604800  # 7 days
+    retrieval_cache_ttl_seconds: int = Field(default=300, ge=0)
 
     # Embeddings & chunking
     embedding_provider: Literal["bge", "hash"] = "bge"
@@ -46,7 +47,7 @@ class Settings(BaseSettings):
     # Retrieval & reranking
     reranker_provider: Literal["cross_encoder", "lexical"] = "cross_encoder"
     reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
-    rerank_candidate_k: int = Field(default=30, ge=5, le=100)
+    rerank_candidate_k: int = Field(default=15, ge=5, le=100)
     rrf_k: int = Field(default=60, ge=1)
     hnsw_ef_search: int = Field(default=64, ge=10, le=500)
     min_evidence_score: float = Field(default=0.15, ge=0.0, le=1.0)

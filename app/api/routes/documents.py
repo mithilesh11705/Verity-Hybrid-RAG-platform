@@ -17,6 +17,7 @@ from app.api.schemas import DocumentResponse, DocumentStatus, DocumentUploadResp
 from app.config import Settings
 from app.db.models import Document
 from app.ingest.parsers import SUPPORTED_EXTENSIONS
+from app.retrieval.cache import RetrievalCache
 
 router = APIRouter(prefix="/v1/documents", tags=["documents"])
 
@@ -122,6 +123,8 @@ async def get_document(
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_document(
     document_id: uuid.UUID,
+    request: Request,
+    tenant: AuthenticatedTenant = Depends(authenticate_tenant),
     session: AsyncSession = Depends(get_tenant_db_session),
 ) -> None:
     """Delete a document, cascade its chunks, and remove the stored source file."""
@@ -134,6 +137,10 @@ async def delete_document(
     storage_path = doc.storage_path
     await session.delete(doc)
     await session.flush()
+
+    cache: RetrievalCache | None = getattr(request.app.state, "retrieval_cache", None)
+    if cache is not None:
+        await cache.invalidate_tenant(tenant.id)
 
     if storage_path:
         await asyncio.to_thread(_delete_stored_file, storage_path)

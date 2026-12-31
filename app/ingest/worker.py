@@ -12,6 +12,7 @@ from app.db.rls import set_tenant_context
 from app.ingest.embedder import build_embedder
 from app.ingest.pipeline import ingest_document
 from app.logging import configure_logging, get_logger
+from app.retrieval.cache import RetrievalCache
 
 logger = get_logger(__name__)
 
@@ -30,13 +31,17 @@ async def process_document_job(
 
     async with session_factory() as session, session.begin():
         await set_tenant_context(session, tenant_id)
-        return await ingest_document(
+        count = await ingest_document(
             session=session,
             embedder=embedder,
             settings=settings,
             document_id=document_id,
             tenant_id=tenant_id,
         )
+    cache: RetrievalCache | None = ctx.get("retrieval_cache")
+    if cache is not None and count > 0:
+        await cache.invalidate_tenant(tenant_id)
+    return count
 
 
 async def startup(ctx: dict[str, Any]) -> None:
@@ -49,6 +54,11 @@ async def startup(ctx: dict[str, Any]) -> None:
     ctx["session_factory"] = create_session_factory(engine)
     ctx["redis"] = redis
     ctx["embedder"] = build_embedder(settings, redis=redis)
+    ctx["retrieval_cache"] = (
+        RetrievalCache(redis=redis, ttl_seconds=settings.retrieval_cache_ttl_seconds)
+        if settings.retrieval_cache_ttl_seconds > 0
+        else None
+    )
     logger.info("arq_worker_started", model=settings.embedding_model)
 
 
